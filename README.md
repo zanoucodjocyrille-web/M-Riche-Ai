@@ -16,9 +16,9 @@ M'RICHE AI est une plateforme d'intelligence artificielle multimodale pensée po
 
 | Composant | État |
 |---|---|
-| API FastAPI et endpoint de santé | Socle initial présent |
+| API FastAPI et endpoint de santé | Déployés sur Render ; état à vérifier après chaque changement |
 | Endpoint de déclaration des capacités | Présent ; signale les moteurs IA indisponibles |
-| Application Flutter | Squelette et écran d'accueil initial |
+| Application Flutter | Écran d'accueil et contrôle de connexion Render intégrés |
 | Thème clair/sombre | Présent |
 | PostgreSQL et Redis | Services Docker de développement ; non connectés au métier |
 | Authentification et abonnements | À développer |
@@ -46,7 +46,7 @@ Prérequis : Python 3.11+.
 cd backend
 python -m venv .venv
 source .venv/bin/activate
-# Windows PowerShell : .venv\\Scripts\\Activate.ps1
+# Windows PowerShell : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
@@ -75,6 +75,14 @@ flutter analyze
 flutter test
 flutter run
 ```
+
+L'application interroge le backend Render défini dans `apps/mobile/lib/core/network/backend_api.dart`. Pour changer l'URL (ou utiliser un backend local), lancez :
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://votre-service.onrender.com
+```
+
+Pour Android avec un backend local sur l'ordinateur, utilisez une adresse réseau accessible depuis le téléphone ; `127.0.0.1` désigne le téléphone lui-même.
 
 ### Dépendances locales
 

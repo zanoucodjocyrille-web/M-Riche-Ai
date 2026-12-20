@@ -1,5 +1,7 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'core/network/backend_api.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home/presentation/home_screen.dart';
 
@@ -9,7 +11,9 @@ void main() {
 }
 
 class MRicheAiApp extends StatelessWidget {
-  const MRicheAiApp({super.key});
+  const MRicheAiApp({super.key, this.backendApi});
+
+  final BackendApi? backendApi;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +23,7 @@ class MRicheAiApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      home: HomeScreen(backendApi: backendApi ?? RenderBackendApi()),
     );
   }
 }
