@@ -59,7 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
               'temperature': 0.7,
             }),
           )
-          .timeout(const Duration(seconds: 120));
+          .timeout(const Duration(seconds: 360));
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final detail = jsonDecode(response.body);
