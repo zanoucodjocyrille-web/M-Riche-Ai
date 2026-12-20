@@ -1,62 +1,110 @@
 # M'RICHE AI
 ### L'intelligence sans frontières.
 
-M'RICHE AI est une plateforme d'intelligence artificielle multimodale conçue pour être accessible, évolutive et adaptée aux réalités africaines. Le projet vise une application mobile Android/iOS et une API backend, reposant prioritairement sur des modèles à poids ouverts hébergés et opérés sous notre contrôle.
+M'RICHE AI est une plateforme d'intelligence artificielle multimodale pensée pour le grand public, avec une priorité d'accessibilité pour les utilisateurs africains. Le produit cible Android et iOS avec Flutter et un backend Python/FastAPI.
 
-## Principes du projet
+## Principes non négociables
 
-- **Pas d'API IA propriétaire tierce** : les fonctions IA doivent être servies par des modèles ouverts auto-hébergés ou déployés sur une infrastructure que nous contrôlons.
-- **Transparence** : aucune réponse, génération ou fonctionnalité simulée présentée comme réelle.
-- **Licences vérifiées** : vérifier la licence, les conditions d'utilisation et les restrictions de chaque modèle avant intégration.
-- **Sécurité dès la conception** : secrets hors Git, validation des entrées, authentification et limitation de débit avant exposition publique.
-- **Accessibilité** : priorité aux appareils Android modestes, avec une interface française et une architecture prête pour l'anglais et les langues africaines.
-- **Évolutivité** : séparation entre application mobile, API, orchestration et serveurs de modèles.
+- **Moteurs IA ouverts et auto-hébergés** : aucune API d'IA commerciale propriétaire tierce comme moteur du produit.
+- **Contrôle des modèles** : les modèles sont exécutés sur une infrastructure que le projet contrôle. Les poids ne sont jamais stockés dans Git.
+- **Licences vérifiées** : les licences du code, des poids et des éventuelles voix/données sont examinées séparément avant usage commercial.
+- **Pas de simulation trompeuse** : une capacité indisponible est signalée comme telle.
+- **Sécurité et confidentialité** : secrets hors Git, validation des entrées, contrôle d'accès et minimisation des journaux.
+- **Conception adaptée** : priorité au français, à l'anglais, aux appareils Android modestes et aux connexions instables.
 
-## Architecture cible
+## État réel du dépôt
+
+| Composant | État |
+|---|---|
+| API FastAPI et endpoint de santé | Socle initial présent |
+| Endpoint de déclaration des capacités | Présent ; signale les moteurs IA indisponibles |
+| Application Flutter | Squelette et écran d'accueil initial |
+| Thème clair/sombre | Présent |
+| PostgreSQL et Redis | Services Docker de développement ; non connectés au métier |
+| Authentification et abonnements | À développer |
+| Moteur conversationnel auto-hébergé | Non déployé |
+| Génération image/vidéo et voix | Non déployée |
+| Admin et paiements | À développer |
+
+L'existence d'un écran ou d'une route ne signifie pas que le service métier correspondant est terminé.
+
+## Architecture du dépôt
 
 - `apps/mobile/` : application Flutter Android/iOS.
-- `backend/` : API Python FastAPI, orchestration et services métier.
-- `infra/` : configurations de développement et déploiement.
-- `docs/` : architecture, sécurité, modèles et décisions techniques.
+- `backend/` : API FastAPI et services métier.
+- `docker-compose.yml` : dépendances locales PostgreSQL et Redis.
+- `.github/workflows/ci.yml` : vérifications automatiques backend et Flutter.
+- `docs/` : architecture, sécurité, politique de sélection des modèles et guides.
 
-Les familles de modèles candidates incluent notamment Qwen et DeepSeek, ainsi que des modèles ouverts spécialisés pour l'image, l'audio, la vidéo et les embeddings. Leur sélection finale dépendra des licences, des performances mesurées, des besoins matériels et des tests.
+## Démarrage local
 
-## Démarrage du backend
+### Backend
 
-Prérequis : Python 3.11 ou supérieur.
+Prérequis : Python 3.11+.
 
 ```bash
 cd backend
 python -m venv .venv
-# Linux/macOS
 source .venv/bin/activate
-# Windows PowerShell
-# .venv\Scripts\Activate.ps1
+# Windows PowerShell : .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
+cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
-API locale : http://127.0.0.1:8000  
-Documentation interactive : http://127.0.0.1:8000/docs  
-Contrôle de santé : http://127.0.0.1:8000/health
+- API : http://127.0.0.1:8000
+- Swagger en développement : http://127.0.0.1:8000/docs
+- Santé du processus : http://127.0.0.1:8000/health
+- Capacités réelles déclarées : http://127.0.0.1:8000/api/v1/system/capabilities
 
-## Configuration
+Tests et qualité :
 
-Copier `.env.example` vers `.env` et adapter les valeurs. Ne jamais committer de secrets, clés privées, jetons ou poids de modèles.
+```bash
+pytest -q
+ruff check app tests
+```
 
-## État actuel
+### Application Flutter
 
-Ce dépôt contient le socle initial du projet. Les fournisseurs de modèles, l'authentification, les fonctions multimodales et l'application mobile ne doivent être considérés comme opérationnels qu'après leur implémentation, leurs tests et leur déploiement réels.
+Prérequis : Flutter stable et Dart 3.6+.
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+### Dépendances locales
+
+```bash
+docker compose up -d postgres redis
+```
+
+Les services de base de données et de cache ne sont pas encore utilisés par l'API métier.
+
+## Modèles IA
+
+Qwen, DeepSeek, Llama, Wan, FLUX, Stable Diffusion, Whisper, Piper et BGE sont des candidats à évaluer, pas des moteurs actuellement actifs. Voir [la politique de sélection](docs/MODEL_POLICY.md). Aucun checkpoint ne doit être activé avant vérification de sa licence exacte, de ses restrictions, de ses besoins matériels et de ses performances.
+
+## Documentation
+
+- [Guide de développement](docs/DEVELOPMENT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Sécurité](docs/SECURITY.md)
+- [Politique de sélection des modèles](docs/MODEL_POLICY.md)
 
 ## Feuille de route
 
-1. Socle backend, configuration et tests.
-2. Contrats API et gestion des utilisateurs/sessions.
-3. Couche d'adaptation pour modèles ouverts auto-hébergés.
-4. Interface mobile Flutter.
-5. Fonctions texte, image, audio et vidéo selon disponibilité des modèles.
-6. Observabilité, sécurité, optimisation et déploiement.
+1. Stabiliser le socle mobile/backend et les vérifications CI.
+2. Ajouter PostgreSQL, migrations, comptes, sessions et autorisations.
+3. Construire l'abstraction d'inférence et connecter un premier modèle conversationnel ouvert auto-hébergé.
+4. Livrer chat, historique et quotas.
+5. Ajouter RAG/documents, recherche et outils éducatifs.
+6. Ajouter image, vidéo et voix après validation des modèles et de l'infrastructure GPU.
+7. Ajouter Business, administration, abonnements, observabilité et déploiement production.
 
 ## Contribution
 
-Toute contribution doit inclure des tests pertinents, une documentation à jour et une vérification des licences des dépendances et modèles ajoutés.
+Toute contribution doit inclure des tests pertinents, une documentation à jour, une analyse des dépendances et une vérification des licences des modèles et données ajoutés.
