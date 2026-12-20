@@ -51,7 +51,7 @@ async def lifespan(_: FastAPI):
     tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_DIR,
-        torch_dtype="auto",
+        torch_dtype=torch.float32,
     )
     model.to("cpu")
     model.eval()
@@ -89,14 +89,17 @@ async def chat_completions(payload: ChatRequest) -> dict[str, Any]:
             return_dict=True,
         )
         input_length = inputs["input_ids"].shape[1]
+        generation_options: dict[str, Any] = {
+            "max_new_tokens": min(payload.max_tokens, MAX_NEW_TOKENS),
+            "pad_token_id": tokenizer.eos_token_id,
+        }
+        if payload.temperature > 0:
+            generation_options.update({"do_sample": True, "temperature": payload.temperature})
+        else:
+            generation_options["do_sample"] = False
+
         with torch.inference_mode():
-            output = model.generate(
-                **inputs,
-                max_new_tokens=min(payload.max_tokens, MAX_NEW_TOKENS),
-                do_sample=payload.temperature > 0,
-                temperature=max(payload.temperature, 0.01),
-                pad_token_id=tokenizer.eos_token_id,
-            )
+            output = model.generate(**inputs, **generation_options)
         generated = output[0][input_length:]
         answer = tokenizer.decode(generated, skip_special_tokens=True).strip()
     except Exception as exc:
