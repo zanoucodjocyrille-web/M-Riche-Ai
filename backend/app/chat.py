@@ -1,7 +1,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 
 from app.settings import settings
 
@@ -9,7 +9,7 @@ router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
 
 @router.post("/completions")
-async def create_chat_completion(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+async def create_chat_completion(payload: dict[str, Any]) -> dict[str, Any]:
     """Forward an OpenAI-compatible chat request to the configured self-hosted runtime."""
     gateway_url = settings.model_gateway_url
     if not gateway_url:
