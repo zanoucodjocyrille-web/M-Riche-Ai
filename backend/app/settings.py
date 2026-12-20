@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,10 +7,11 @@ class Settings(BaseSettings):
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
     host: str = "127.0.0.1"
-    port: int = 8000
+    port: int = Field(default=8000, ge=1, le=65535)
     log_level: str = "INFO"
     model_gateway_url: str | None = None
-    model_gateway_timeout_seconds: int = 60
+    model_gateway_timeout_seconds: int = Field(default=60, ge=1, le=600)
+    cors_allowed_origins: list[str] = Field(default_factory=list)
 
     model_config = SettingsConfigDict(
         env_file=".env",
