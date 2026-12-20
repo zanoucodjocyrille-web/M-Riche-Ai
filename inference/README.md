@@ -2,11 +2,15 @@
 
 This service downloads the official `Qwen/Qwen3-0.6B` repository directly from Hugging Face on first startup and loads it with Transformers on CPU. It exposes an OpenAI-compatible `POST /v1/chat/completions` endpoint and `GET /health`.
 
+## Model files and format
+
+The source checkpoint is the official Transformers/Safetensors repository: [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B). The runtime downloads the model weights plus the configuration and tokenizer files it needs. It does not copy model weights into GitHub or into the mobile application. This is the Safetensors/Transformers path, not a GGUF/llama.cpp deployment.
+
 ## Required deployment configuration
 
 - Attach a **persistent disk** mounted at `/models`. Without it, the model is downloaded again after an instance replacement/redeploy.
-- Provide enough disk for the model snapshot and cache. Plan for at least 4 GB initially.
-- Use a machine with at least 4 GB RAM for a constrained test; 8 GB or more is recommended for more reliable CPU inference. Actual needs depend on concurrent requests and runtime overhead.
+- Provide at least 4 GB of free disk for the initial snapshot and cache; more is recommended.
+- Use a CPU machine with **8 GB RAM or more recommended**. The model is loaded in FP32 for broad CPU compatibility, which uses more memory than the original BF16 checkpoint. A smaller instance may fail to start or may be extremely slow.
 - Set `HF_MODEL_ID=Qwen/Qwen3-0.6B` (default), `MODEL_DIR=/models/qwen3-0.6b`, and `MAX_NEW_TOKENS=512`.
 - Restrict network access to this service. The API backend should be its only public-facing client.
 
