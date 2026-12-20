@@ -41,4 +41,7 @@ async def create_chat_completion(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         return upstream.json()
     except ValueError as exc:
-        raise HTTPException(status_code=502, detail="The model runtime returned invalid JSON.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The model runtime returned invalid JSON.",
+        ) from exc
