@@ -94,6 +94,7 @@ Qwen, DeepSeek, Llama, Wan, FLUX, Stable Diffusion, Whisper, Piper et BGE sont d
 - [Architecture](docs/ARCHITECTURE.md)
 - [Sécurité](docs/SECURITY.md)
 - [Politique de sélection des modèles](docs/MODEL_POLICY.md)
+- [Évaluation du moteur IA auto-hébergé](docs/SELF_HOSTED_AI_ENGINE.md)
 
 ## Feuille de route
 
