@@ -15,6 +15,10 @@ Aucun modèle ne devient un moteur de production sur la seule base de sa popular
 - Résultats de tests de qualité, sécurité et latence.
 - Procédure de mise à jour et de retour arrière.
 
+## Évaluation détaillée
+
+Voir [l'étude du moteur IA auto-hébergé](SELF_HOSTED_AI_ENGINE.md) pour les besoins matériels, les runtimes et la matrice de licences préliminaire.
+
 ## Candidats à évaluer (non activés)
 
 | Domaine | Candidats | Point de contrôle |
