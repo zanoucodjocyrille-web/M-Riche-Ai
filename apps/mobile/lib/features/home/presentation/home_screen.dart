@@ -110,17 +110,16 @@ class HomeScreen extends StatelessWidget {
                     mainAxisSpacing: 12,
                     childAspectRatio: ratio,
                   ),
-                  itemBuilder: (context, index) =>
-                      _ToolCard(
-                        item: _tools[index],
-                        onTap: index == 0
-                            ? () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const ChatScreen(),
-                                  ),
-                                )
-                            : null,
-                      ),
+                  itemBuilder: (context, index) => _ToolCard(
+                    item: _tools[index],
+                    onTap: index == 0
+                        ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ChatScreen(),
+                              ),
+                            )
+                        : null,
+                  ),
                 );
               },
             ),
@@ -151,7 +150,6 @@ class HomeScreen extends StatelessWidget {
             label: 'Profil',
           ),
         ],
-        ),
       ),
     );
   }
@@ -194,37 +192,38 @@ class _ToolCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppTheme.violet.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.violet.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(item.icon, color: AppTheme.violet),
               ),
-              child: Icon(item.icon, color: AppTheme.violet),
-            ),
-            const Spacer(),
-            Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              item.subtitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 11,
+              const Spacer(),
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
               ),
-            ),
-          ],
+              const SizedBox(height: 5),
+              Text(
+                item.subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
