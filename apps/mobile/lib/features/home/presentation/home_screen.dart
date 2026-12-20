@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const NavigationBar(selectedIndex: 0, destinations: [
+      bottomNavigationBar: NavigationBar(selectedIndex: 0, destinations: [
         NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Accueil'),
         NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historique'),
         NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
