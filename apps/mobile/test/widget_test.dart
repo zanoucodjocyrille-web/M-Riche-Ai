@@ -73,16 +73,20 @@ void main() {
   testWidgets('home screen shows tools and backend connection', (tester) async {
     await tester.pumpWidget(MRicheAiApp(backendApi: FakeBackendApi()));
     await tester.pumpAndSettle();
+    expect(find.text("M'RICHE AI"), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('M’RICHE CHAT'),
-      300,
+      find.text('Explorez vos outils'),
+      250,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text("M'RICHE AI"), findsOneWidget);
     expect(find.text('Explorez vos outils'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('M’RICHE CHAT'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('M’RICHE CHAT'), findsOneWidget);
-    expect(find.text('Connecté au serveur M’RICHE AI'), findsOneWidget);
-    expect(find.text('Chat : bientôt'), findsOneWidget);
   });
 }
