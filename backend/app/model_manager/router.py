@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.model_manager import runtime
 from app.model_manager.catalog import get_model, list_models
 from app.model_manager.installer import (
     InstallationError,
@@ -17,7 +18,6 @@ from app.model_manager.installer import (
 )
 from app.model_manager.providers import list_providers, provider_exists
 from app.model_manager.repository import ModelProfileRepository
-from app.model_manager import runtime
 from app.model_manager.schemas import ModelProfile, ModelProfileCreate, ModelProfileUpdate
 from app.settings import settings
 
@@ -99,7 +99,10 @@ def profiles():
 )
 def create_profile(data: ModelProfileCreate):
     if get_model(data.model_id) is None:
-        raise HTTPException(status_code=422, detail="Choisissez un modèle présent dans le catalogue.")
+        raise HTTPException(
+            status_code=422,
+            detail="Choisissez un modèle présent dans le catalogue.",
+        )
     if not provider_exists(data.runtime_provider_id):
         raise HTTPException(status_code=422, detail="Fournisseur de runtime inconnu.")
     return repository().create(data)
@@ -238,11 +241,21 @@ def model_registry():
         entries.append({
             **item,
             "test_status": test["status"] if test else "not_tested",
-            "active": bool(active and active["installation"]["installation_id"] == item["installation_id"]),
+            "active": bool(
+                active
+                and active["installation"]["installation_id"]
+                == item["installation_id"]
+            ),
             "capabilities": {
                 "text": True,
-                "vision": bool(model_type and any(key in model_type for key in ("vl", "vision", "llava"))),
-                "audio": bool(model_type and any(key in model_type for key in ("audio", "whisper", "speech"))),
+                "vision": bool(
+                    model_type
+                    and any(key in model_type for key in ("vl", "vision", "llava"))
+                ),
+                "audio": bool(
+                    model_type
+                    and any(key in model_type for key in ("audio", "whisper", "speech"))
+                ),
             },
         })
     return {"models": entries, "active_model": active}
