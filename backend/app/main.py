@@ -6,8 +6,8 @@ from app.settings import settings
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.0",
-    description="Secure backend foundation for M'RICHE AI.",
+    version="0.4.0",
+    description="Self-hosted model management and installation API for M'RICHE AI.",
     docs_url="/docs" if settings.app_env != "production" else None,
     redoc_url="/redoc" if settings.app_env != "production" else None,
 )
@@ -19,7 +19,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
-
 
 app.include_router(model_manager_router)
 
@@ -37,7 +36,6 @@ async def health() -> dict[str, str]:
 
 @app.get("/api/v1/system/capabilities", tags=["system"])
 async def capabilities() -> dict[str, object]:
-    """Expose only capabilities that are actually configured."""
     model_configured = bool(settings.model_gateway_url)
     return {
         "api": {"available": True, "version": app.version},
@@ -45,5 +43,5 @@ async def capabilities() -> dict[str, object]:
         "image": {"available": False, "reason": "inference_runtime_not_deployed"},
         "video": {"available": False, "reason": "gpu_inference_runtime_not_deployed"},
         "model_gateway_configured": model_configured,
-        "model_manager": {"available": True, "phase": 1},
+        "model_manager": {"available": True, "phase": 2},
     }
