@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
+
 from app.model_manager.schemas import ModelProfile, ModelProfileCreate, ModelProfileUpdate
 
 class ModelProfileRepository:
