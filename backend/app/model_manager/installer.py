@@ -17,13 +17,12 @@ from app.model_manager.catalog import get_model
 from app.settings import settings
 
 _LOCK = threading.Lock()
-_DEPENDENCIES = {
-    "transformers": [
-        "transformers>=4.51,<5",
-        "accelerate>=1,<2",
-        "safetensors>=0.4,<1",
-    ],
-}
+_TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
+_DEPENDENCIES = [
+    "transformers>=4.51,<5",
+    "accelerate>=1,<2",
+    "safetensors>=0.4,<1",
+]
 
 
 class InstallationError(Exception):
@@ -199,7 +198,23 @@ def run_installation(installation_id: str, model_id: str, revision: str):
                 "pip",
                 "install",
                 "--disable-pip-version-check",
-                *_DEPENDENCIES["transformers"],
+                "--index-url",
+                _TORCH_CPU_INDEX,
+                "torch",
+            ],
+            check=True,
+            timeout=settings.model_manager_dependency_timeout_seconds,
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            [
+                str(python),
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                *_DEPENDENCIES,
             ],
             check=True,
             timeout=settings.model_manager_dependency_timeout_seconds,
