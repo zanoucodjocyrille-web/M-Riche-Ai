@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feat/universal-model-manager-*"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/universal-model-manager-*"]
 
 permissions:
   contents: read
