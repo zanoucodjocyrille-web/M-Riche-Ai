@@ -113,32 +113,36 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                   const Text('Aucun téléchargement lancé.')
                 else
                   ...data.installations.map((item) => Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.downloading),
-                      title: Text(item['model_id'].toString()),
-                      subtitle: Text('${item['status']} • ${item['message']}'),
-                      trailing: Text('${((item['progress'] as num? ?? 0) * 100).round()}%'),
-                      isThreeLine: true,
-                    ),
-                    if (item['status'] == 'installed')
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () => _testInstallation(item),
-                              icon: const Icon(Icons.science_outlined),
-                              label: const Text('Tester'),
-                            ),
-                            FilledButton.tonalIcon(
-                              onPressed: () => _activateInstallation(item),
-                              icon: const Icon(Icons.check_circle_outline),
-                              label: const Text('Activer'),
-                            ),
-                          ],
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.downloading),
+                          title: Text(item['model_id'].toString()),
+                          subtitle: Text('${item['status']} • ${item['message']}'),
+                          trailing: Text('${((item['progress'] as num? ?? 0) * 100).round()}%'),
+                          isThreeLine: true,
                         ),
-                      ),
+                        if (item['status'] == 'installed')
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => _testInstallation(item),
+                                  icon: const Icon(Icons.science_outlined),
+                                  label: const Text('Tester'),
+                                ),
+                                FilledButton.tonalIcon(
+                                  onPressed: () => _activateInstallation(item),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Activer'),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   )),
                 const SizedBox(height: 16),
                 _RuntimeStatusCard(
