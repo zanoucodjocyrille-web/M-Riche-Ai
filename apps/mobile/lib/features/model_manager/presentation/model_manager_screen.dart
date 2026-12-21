@@ -32,7 +32,9 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
     final profiles = await _api.getProfiles();
     final providers = await _api.getProviders();
     final installations = await _api.getInstallations();
-    return _ManagerData(models, profiles, providers, installations);
+    final registry = await _api.getRegistry();
+    final monitoring = await _api.getMonitoring();
+    return _ManagerData(models, profiles, providers, installations, registry, monitoring);
   }
 
   void _refresh() {
@@ -116,8 +118,33 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                       title: Text(item['model_id'].toString()),
                       subtitle: Text('${item['status']} • ${item['message']}'),
                       trailing: Text('${((item['progress'] as num? ?? 0) * 100).round()}%'),
+                      isThreeLine: true,
                     ),
+                    if (item['status'] == 'installed')
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Wrap(
+                          spacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => _testInstallation(item),
+                              icon: const Icon(Icons.science_outlined),
+                              label: const Text('Tester'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: () => _activateInstallation(item),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('Activer'),
+                            ),
+                          ],
+                        ),
+                      ),
                   )),
+                const SizedBox(height: 16),
+                _RuntimeStatusCard(
+                  registry: data.registry,
+                  monitoring: data.monitoring,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Catalogue de modèles',
@@ -176,10 +203,11 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                   ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Les téléchargements sont exécutés sur le serveur. '
-                  'Les poids ne sont pas stockés sur le téléphone. '
-                  'Un téléchargement terminé ne garantit pas encore que le modèle '
-                  'peut générer : les tests du runtime viendront en phase 3.',
+                  'Les modèles sont téléchargés et exécutés sur le serveur. '
+                  'Les poids ne sont jamais stockés sur le téléphone. '
+                  'Un modèle ne peut être activé qu’après un test de génération réussi. '
+                  'Les capacités image et audio restent désactivées tant qu’un runtime '
+                  'multimodal dédié n’est pas installé.',
                 ),
               ],
             ),
@@ -187,6 +215,90 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _testInstallation(Map<String, dynamic> item) async {
+    final token = TextEditingController();
+    final prompt = TextEditingController(text: 'Bonjour ! Présente-toi en une phrase.');
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tester le modèle'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(item['model_id'].toString()),
+            TextField(controller: prompt, maxLines: 3, decoration: const InputDecoration(labelText: 'Prompt de test')),
+            TextField(controller: token, obscureText: true, decoration: const InputDecoration(labelText: 'Jeton administrateur serveur')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Lancer le test')),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      try {
+        final result = await _api.testInstallation(
+          token: token.text.trim(),
+          installationId: item['installation_id'].toString(),
+          prompt: prompt.text.trim(),
+        );
+        if (!mounted) return;
+        _refresh();
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Test réussi'),
+            content: SingleChildScrollView(child: Text(result['text']?.toString() ?? 'Génération terminée.')),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+    token.dispose();
+    prompt.dispose();
+  }
+
+  Future<void> _activateInstallation(Map<String, dynamic> item) async {
+    final token = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Activer ce modèle ?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(item['model_id'].toString()),
+            TextField(controller: token, obscureText: true, decoration: const InputDecoration(labelText: 'Jeton administrateur serveur')),
+            const Text('L’activation remplacera le modèle actuellement sélectionné. Le test de génération doit avoir réussi.'),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Activer')),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      try {
+        await _api.activateInstallation(
+          token: token.text.trim(),
+          installationId: item['installation_id'].toString(),
+        );
+        if (!mounted) return;
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Modèle activé.')));
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+    token.dispose();
   }
 
   Future<void> _install(Map<String, dynamic> model) async {
@@ -364,12 +476,49 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
 }
 
 class _ManagerData {
-  const _ManagerData(this.models, this.profiles, this.providers, this.installations);
+  const _ManagerData(this.models, this.profiles, this.providers, this.installations, this.registry, this.monitoring);
 
   final List<Map<String, dynamic>> models;
   final List<Map<String, dynamic>> profiles;
   final List<Map<String, dynamic>> providers;
   final List<Map<String, dynamic>> installations;
+  final Map<String, dynamic> registry;
+  final Map<String, dynamic> monitoring;
+}
+
+class _RuntimeStatusCard extends StatelessWidget {
+  const _RuntimeStatusCard({required this.registry, required this.monitoring});
+
+  final Map<String, dynamic> registry;
+  final Map<String, dynamic> monitoring;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = registry['active_model'] as Map<String, dynamic>?;
+    final installation = active?['installation'] as Map<String, dynamic>?;
+    final resources = monitoring['resources'] as Map<String, dynamic>? ?? {};
+    final memory = resources['memory_available_bytes'] as num?;
+    final disk = resources['disk_free_bytes'] as num?;
+    final models = registry['models'] as List? ?? [];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Surveillance et registre multimodèle', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(installation == null ? 'Aucun modèle actif' : 'Modèle actif : ${installation['model_id']}'),
+            Text('Modèles enregistrés : ${models.length}'),
+            Text('Mémoire disponible : ${memory == null ? 'Non détectée' : '${(memory / 1024 / 1024).round()} Mo'}'),
+            Text('Espace disque libre : ${disk == null ? 'Non détecté' : '${(disk / 1024 / 1024 / 1024).toStringAsFixed(1)} Go'}'),
+            const SizedBox(height: 8),
+            const Text('Les capacités vision/audio sont affichées selon la configuration du modèle ; leur exécution nécessite encore un moteur multimodal dédié.'),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _OverviewCard extends StatelessWidget {
