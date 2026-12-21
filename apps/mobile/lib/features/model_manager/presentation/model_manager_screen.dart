@@ -31,7 +31,8 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
     );
     final profiles = await _api.getProfiles();
     final providers = await _api.getProviders();
-    return _ManagerData(models, profiles, providers);
+    final installations = await _api.getInstallations();
+    return _ManagerData(models, profiles, providers, installations);
   }
 
   void _refresh() {
@@ -103,6 +104,22 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
+                  'Téléchargements et installations',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                if (data.installations.isEmpty)
+                  const Text('Aucun téléchargement lancé.')
+                else
+                  ...data.installations.map((item) => Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.downloading),
+                      title: Text(item['model_id'].toString()),
+                      subtitle: Text('${item['status']} • ${item['message']}'),
+                      trailing: Text('${((item['progress'] as num? ?? 0) * 100).round()}%'),
+                    ),
+                  )),
+                const SizedBox(height: 16),
+                Text(
                   'Catalogue de modèles',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
@@ -133,6 +150,7 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                   (model) => _ModelTile(
                     model: model,
                     onConfigure: () => _configure(model, data.providers),
+                    onInstall: () => _install(model),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -158,9 +176,10 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
                   ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Phase 1 configure les profils et le catalogue. '
-                  'Le téléchargement, l’installation et les tests réels '
-                  'seront ajoutés dans les phases suivantes.',
+                  'Les téléchargements sont exécutés sur le serveur. '
+                  'Les poids ne sont pas stockés sur le téléphone. '
+                  'Un téléchargement terminé ne garantit pas encore que le modèle '
+                  'peut générer : les tests du runtime viendront en phase 3.',
                 ),
               ],
             ),
@@ -168,6 +187,68 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _install(Map<String, dynamic> model) async {
+    final tokenController = TextEditingController();
+    final revisionController = TextEditingController(text: 'main');
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Installer le modèle'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(model['model_id'].toString()),
+            TextField(
+              controller: revisionController,
+              decoration: const InputDecoration(labelText: 'Révision Hugging Face'),
+            ),
+            TextField(
+              controller: tokenController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Jeton administrateur serveur'),
+            ),
+            const Text(
+              'Le téléchargement et les dépendances seront installés sur le serveur. '
+              'Le jeton n’est pas conservé dans l’application.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Démarrer'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      try {
+        await _api.startInstallation(
+          token: tokenController.text.trim(),
+          modelId: model['model_id'].toString(),
+          revision: revisionController.text.trim(),
+        );
+        if (!mounted) return;
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Téléchargement démarré sur le serveur.')),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
+    tokenController.dispose();
+    revisionController.dispose();
   }
 
   Future<void> _configure(
@@ -283,11 +364,12 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
 }
 
 class _ManagerData {
-  const _ManagerData(this.models, this.profiles, this.providers);
+  const _ManagerData(this.models, this.profiles, this.providers, this.installations);
 
   final List<Map<String, dynamic>> models;
   final List<Map<String, dynamic>> profiles;
   final List<Map<String, dynamic>> providers;
+  final List<Map<String, dynamic>> installations;
 }
 
 class _OverviewCard extends StatelessWidget {
@@ -365,10 +447,15 @@ class _ProviderTile extends StatelessWidget {
 }
 
 class _ModelTile extends StatelessWidget {
-  const _ModelTile({required this.model, required this.onConfigure});
+  const _ModelTile({
+    required this.model,
+    required this.onConfigure,
+    required this.onInstall,
+  });
 
   final Map<String, dynamic> model;
   final VoidCallback onConfigure;
+  final VoidCallback onInstall;
 
   @override
   Widget build(BuildContext context) {
@@ -398,13 +485,21 @@ class _ModelTile extends StatelessWidget {
               'Licence : ${model['license_status']}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: onConfigure,
-                icon: const Icon(Icons.tune),
-                label: const Text('Configurer'),
-              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: onConfigure,
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Configurer'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: onInstall,
+                  icon: const Icon(Icons.download),
+                  label: const Text('Installer'),
+                ),
+              ],
             ),
           ],
         ),
