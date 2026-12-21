@@ -73,7 +73,7 @@ def create_installation(model_id: str, revision: str):
         raise InstallationError("Ce modèle n'est pas autorisé dans le catalogue.")
     if "transformers" not in model.supported_runtimes:
         raise InstallationError("Aucun installateur Transformers n'est déclaré pour ce modèle.")
-    if not revision or len(revision) > 100 or "/" in revision or "\\" in revision:
+    if not revision or len(revision) > 100 or not re.fullmatch(r"[A-Za-z0-9._-]+", revision) or revision in {".", ".."}:
         raise InstallationError("Révision invalide.")
     root = Path(settings.model_manager_storage_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
