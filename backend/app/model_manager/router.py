@@ -31,9 +31,14 @@ def repository():
 
 
 def require_admin(authorization: str | None = Header(default=None)):
-    expected = settings.model_manager_admin_token or os.getenv("MODEL_MANAGER_ADMIN_TOKEN")
+    expected = settings.model_manager_admin_token or os.getenv(
+        "MODEL_MANAGER_ADMIN_TOKEN"
+    )
     if not expected:
-        raise HTTPException(status_code=503, detail="Configurez MODEL_MANAGER_ADMIN_TOKEN côté serveur.")
+        raise HTTPException(
+            status_code=503,
+            detail="Configurez MODEL_MANAGER_ADMIN_TOKEN côté serveur.",
+        )
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
     if not hmac.compare_digest(supplied, expected):
         raise HTTPException(status_code=401, detail="Jeton administrateur invalide.")
@@ -52,7 +57,10 @@ def overview():
 
 
 @router.get("/models")
-def models(q: str | None = Query(default=None, max_length=100), family: str | None = Query(default=None, max_length=40)):
+def models(
+    q: str | None = Query(default=None, max_length=100),
+    family: str | None = Query(default=None, max_length=40),
+):
     return list_models(q, family)
 
 
@@ -60,7 +68,10 @@ def models(q: str | None = Query(default=None, max_length=100), family: str | No
 def model_detail(model_id: str):
     model = get_model(model_id)
     if model is None:
-        raise HTTPException(status_code=404, detail="Modèle absent du catalogue initial.")
+        raise HTTPException(
+            status_code=404,
+            detail="Modèle absent du catalogue initial.",
+        )
     return model
 
 
@@ -74,38 +85,72 @@ def profiles():
     return repository().list()
 
 
-@router.post("/profiles", response_model=ModelProfile, status_code=201, dependencies=[Depends(require_admin)])
+@router.post(
+    "/profiles",
+    response_model=ModelProfile,
+    status_code=201,
+    dependencies=[Depends(require_admin)],
+)
 def create_profile(data: ModelProfileCreate):
     if get_model(data.model_id) is None:
-        raise HTTPException(status_code=422, detail="Choisissez un modèle présent dans le catalogue.")
+        raise HTTPException(
+            status_code=422,
+            detail="Choisissez un modèle présent dans le catalogue.",
+        )
     if not provider_exists(data.runtime_provider_id):
-        raise HTTPException(status_code=422, detail="Fournisseur de runtime inconnu.")
+        raise HTTPException(
+            status_code=422,
+            detail="Fournisseur de runtime inconnu.",
+        )
     return repository().create(data)
 
 
-@router.put("/profiles/{profile_id}", response_model=ModelProfile, dependencies=[Depends(require_admin)])
+@router.put(
+    "/profiles/{profile_id}",
+    response_model=ModelProfile,
+    dependencies=[Depends(require_admin)],
+)
 def update_profile(profile_id: str, data: ModelProfileUpdate):
     if data.runtime_provider_id and not provider_exists(data.runtime_provider_id):
-        raise HTTPException(status_code=422, detail="Fournisseur de runtime inconnu.")
+        raise HTTPException(
+            status_code=422,
+            detail="Fournisseur de runtime inconnu.",
+        )
     profile = repository().update(profile_id, data)
     if profile is None:
         raise HTTPException(status_code=404, detail="Profil introuvable.")
     return profile
 
 
-@router.delete("/profiles/{profile_id}", status_code=204, dependencies=[Depends(require_admin)])
+@router.delete(
+    "/profiles/{profile_id}",
+    status_code=204,
+    dependencies=[Depends(require_admin)],
+)
 def delete_profile(profile_id: str):
     if not repository().delete(profile_id):
         raise HTTPException(status_code=404, detail="Profil introuvable.")
 
 
-@router.post("/installations", status_code=202, dependencies=[Depends(require_admin)])
-def start_installation(data: InstallationRequest, background_tasks: BackgroundTasks):
+@router.post(
+    "/installations",
+    status_code=202,
+    dependencies=[Depends(require_admin)],
+)
+def start_installation(
+    data: InstallationRequest,
+    background_tasks: BackgroundTasks,
+):
     try:
         installation_id = create_installation(data.model_id, data.revision)
     except InstallationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    background_tasks.add_task(run_installation, installation_id, data.model_id, data.revision)
+    background_tasks.add_task(
+        run_installation,
+        installation_id,
+        data.model_id,
+        data.revision,
+    )
     return {"installation_id": installation_id, "status": "queued"}
 
 
@@ -122,7 +167,10 @@ def installation_detail(installation_id: str):
     return record
 
 
-@router.delete("/installations/{installation_id}", dependencies=[Depends(require_admin)])
+@router.delete(
+    "/installations/{installation_id}",
+    dependencies=[Depends(require_admin)],
+)
 def remove_installation(installation_id: str):
     try:
         deleted = delete_installation(installation_id)
