@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../core/network/backend_api.dart';
@@ -78,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(selectedIndex: 0, destinations: [
+      bottomNavigationBar: NavigationBar(selectedIndex: 0, destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Accueil'),
         NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historique'),
         NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
