@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/backend_api.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../model_manager/presentation/model_manager_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.backendApi});
@@ -33,7 +34,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [_BrandMark(), SizedBox(width: 10), Text("M'RICHE AI", style: TextStyle(fontWeight: FontWeight.w800))]),
-        actions: [IconButton(tooltip: 'Actualiser la connexion', onPressed: _retryConnection, icon: const Icon(Icons.refresh_rounded)), const SizedBox(width: 8)],
+        actions: [
+          IconButton(tooltip: 'Gestionnaire de modèles', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelManagerScreen())), icon: const Icon(Icons.memory_rounded)),
+          IconButton(tooltip: 'Actualiser la connexion', onPressed: _retryConnection, icon: const Icon(Icons.refresh_rounded)),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: ListView(
