@@ -15,14 +15,14 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<BackendStatus> _statusFuture;
   static const _tools = <_ToolItem>[
-    _ToolItem('M’RICHE CHAT', 'Assistant conversationnel', Icons.forum_outlined),
-    _ToolItem('M’RICHE IMAGE', 'Création visuelle', Icons.image_outlined),
-    _ToolItem('M’RICHE VIDEO', 'Création vidéo', Icons.movie_creation_outlined),
-    _ToolItem('M’RICHE RESEARCH', 'Recherche approfondie', Icons.travel_explore),
-    _ToolItem('M’RICHE STUDY', 'Apprendre et réviser', Icons.school_outlined),
-    _ToolItem('M’RICHE DOCUMENTS', 'Analyser vos fichiers', Icons.description_outlined),
-    _ToolItem('M’RICHE VOICE', 'Assistant vocal', Icons.graphic_eq),
-    _ToolItem('M’RICHE BUSINESS', 'Outils professionnels', Icons.business_center_outlined),
+    _ToolItem('M’RICHE CHAT', 'Assistant conversationnel', Icons.forum_outlined, '/chat'),
+    _ToolItem('M’RICHE IMAGE', 'Création visuelle', Icons.image_outlined, '/image'),
+    _ToolItem('M’RICHE VIDEO', 'Création vidéo', Icons.movie_creation_outlined, '/video'),
+    _ToolItem('M’RICHE RESEARCH', 'Recherche approfondie', Icons.travel_explore, '/research'),
+    _ToolItem('M’RICHE STUDY', 'Apprendre et réviser', Icons.school_outlined, '/study'),
+    _ToolItem('M’RICHE DOCUMENTS', 'Analyser vos fichiers', Icons.description_outlined, '/documents'),
+    _ToolItem('M’RICHE VOICE', 'Assistant vocal', Icons.graphic_eq, '/voice'),
+    _ToolItem('M’RICHE BUSINESS', 'Outils professionnels', Icons.business_center_outlined, '/business'),
   ];
 
   @override
@@ -36,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Row(children: [_BrandMark(), SizedBox(width: 10), Text("M'RICHE AI", style: TextStyle(fontWeight: FontWeight.w800))]),
         actions: [
-          IconButton(tooltip: 'Gestionnaire de modèles', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModelManagerScreen())), icon: const Icon(Icons.memory_rounded)),
+          IconButton(tooltip: 'Gestionnaire de modèles', onPressed: () => Navigator.of(context).pushNamed('/models'), icon: const Icon(Icons.memory_rounded)),
           IconButton(tooltip: 'Actualiser la connexion', onPressed: _retryConnection, icon: const Icon(Icons.refresh_rounded)),
           const SizedBox(width: 8),
         ],
@@ -75,11 +75,14 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             }),
             const SizedBox(height: 18),
-            Text('Les outils IA seront activés progressivement après le déploiement et la validation de leurs moteurs.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+            Text('Les fonctions indisponibles restent clairement signalées jusqu’à la connexion de leur moteur.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(selectedIndex: 0, destinations: const [
+      bottomNavigationBar: NavigationBar(selectedIndex: 0, onDestinationSelected: (index) {
+        if (index == 1) Navigator.of(context).pushNamed('/history');
+        if (index == 2) Navigator.of(context).pushNamed('/profile');
+      }, destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Accueil'),
         NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historique'),
         NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
@@ -143,10 +146,11 @@ class _BrandMark extends StatelessWidget {
 }
 
 class _ToolItem {
-  const _ToolItem(this.title, this.subtitle, this.icon);
+  const _ToolItem(this.title, this.subtitle, this.icon, this.route);
   final String title;
   final String subtitle;
   final IconData icon;
+  final String route;
 }
 
 class _ToolCard extends StatelessWidget {
@@ -155,12 +159,18 @@ class _ToolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 42, height: 42, decoration: BoxDecoration(color: AppTheme.violet.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)), child: Icon(item.icon, color: AppTheme.violet)),
-      const Spacer(),
-      Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-      const SizedBox(height: 5),
-      Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11)),
-    ])));
+    return Card(child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.of(context).pushNamed(item.route),
+      child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 42, height: 42, decoration: BoxDecoration(color: AppTheme.violet.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)), child: Icon(item.icon, color: AppTheme.violet)),
+        const Spacer(),
+        Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+        const SizedBox(height: 5),
+        Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11)),
+        const SizedBox(height: 5),
+        Row(children: [Text('Ouvrir', style: TextStyle(color: colors.primary, fontSize: 11, fontWeight: FontWeight.w700)), const Spacer(), Icon(Icons.arrow_forward_rounded, size: 15, color: colors.primary)]),
+      ])),
+    ));
   }
 }
