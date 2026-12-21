@@ -1,5 +1,5 @@
 """Hugging Face model downloads and isolated dependency environments."""
-import json
+import re
 import shutil
 import subprocess
 import sys
