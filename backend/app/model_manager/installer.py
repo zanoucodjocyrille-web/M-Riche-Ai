@@ -1,6 +1,7 @@
 """Hugging Face model downloads and isolated dependency environments."""
 import re
 import shutil
+from contextlib import contextmanager
 import subprocess
 import sys
 import threading
@@ -28,6 +29,7 @@ def _now():
     return datetime.now(UTC).isoformat()
 
 
+@contextmanager
 def _db():
     import sqlite3
     path = Path(settings.model_manager_db_path)
@@ -41,8 +43,14 @@ def _db():
         model_path TEXT, environment_path TEXT, message TEXT NOT NULL,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )""")
-    connection.commit()
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def list_installations():
