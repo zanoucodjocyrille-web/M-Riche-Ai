@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/universal-model-manager-*"]
   pull_request:
     branches: [main]
 
