@@ -1,0 +1,36 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class ModelManagerApi {
+  ModelManagerApi({required String baseUrl, http.Client? client}) : _baseUrl = baseUrl.replaceFirst(RegExp(r'/+$'), ''), _client = client ?? http.Client();
+  final String _baseUrl;
+  final http.Client _client;
+
+  Future<List<Map<String, dynamic>>> getModels({String? family}) async {
+    final uri = Uri.parse('$_baseUrl/api/v1/model-manager/models').replace(queryParameters: family == null || family.isEmpty ? null : {'family': family});
+    final response = await _client.get(uri).timeout(const Duration(seconds: 20));
+    _check(response);
+    return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+  }
+  Future<List<Map<String, dynamic>>> getProfiles() async {
+    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/model-manager/profiles')).timeout(const Duration(seconds: 20));
+    _check(response);
+    return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+  }
+  Future<List<Map<String, dynamic>>> getProviders() async {
+    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/model-manager/providers')).timeout(const Duration(seconds: 20));
+    _check(response);
+    return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+  }
+  Future<void> createProfile({required String token, required String name, required String modelId, required String providerId, required String revision}) async {
+    final response = await _client.post(Uri.parse('$_baseUrl/api/v1/model-manager/profiles'), headers: {'Content-Type':'application/json','Authorization':'Bearer $token'}, body: jsonEncode({'name':name,'model_id':modelId,'runtime_provider_id':providerId,'revision':revision})).timeout(const Duration(seconds: 20));
+    _check(response);
+  }
+  void _check(http.Response response) {
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+    var message = 'Erreur HTTP ${response.statusCode}';
+    try { message = (jsonDecode(response.body) as Map<String, dynamic>)['detail']?.toString() ?? message; } catch (_) {}
+    throw Exception(message);
+  }
+  void close() => _client.close();
+}
