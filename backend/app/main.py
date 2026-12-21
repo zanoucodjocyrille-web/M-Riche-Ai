@@ -6,8 +6,8 @@ from app.settings import settings
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.4.0",
-    description="Self-hosted model management and installation API for M'RICHE AI.",
+    version="0.5.0",
+    description="Self-hosted model management, validation and multi-model registry for M'RICHE AI.",
     docs_url="/docs" if settings.app_env != "production" else None,
     redoc_url="/redoc" if settings.app_env != "production" else None,
 )
@@ -36,12 +36,18 @@ async def health() -> dict[str, str]:
 
 @app.get("/api/v1/system/capabilities", tags=["system"])
 async def capabilities() -> dict[str, object]:
-    model_configured = bool(settings.model_gateway_url)
+    from app.model_manager.runtime import active_model
+
+    active = active_model()
     return {
         "api": {"available": True, "version": app.version},
-        "chat": {"available": False, "reason": "no_self_hosted_model_configured"},
-        "image": {"available": False, "reason": "inference_runtime_not_deployed"},
-        "video": {"available": False, "reason": "gpu_inference_runtime_not_deployed"},
-        "model_gateway_configured": model_configured,
-        "model_manager": {"available": True, "phase": 2},
+        "chat": {
+            "available": bool(active),
+            "reason": None if active else "no_validated_active_model",
+        },
+        "image": {"available": False, "reason": "vision_runtime_not_implemented"},
+        "audio": {"available": False, "reason": "audio_runtime_not_implemented"},
+        "video": {"available": False, "reason": "video_runtime_not_implemented"},
+        "model_gateway_configured": bool(settings.model_gateway_url),
+        "model_manager": {"available": True, "phase": 4},
     }
