@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     model_gateway_url: str | None = None
     model_gateway_timeout_seconds: int = Field(default=60, ge=1, le=600)
+    model_manager_db_path: str = "./data/model_manager.sqlite3"
+    model_manager_admin_token: str | None = None
     cors_allowed_origins: list[str] = Field(default_factory=list)
 
     model_config = SettingsConfigDict(
