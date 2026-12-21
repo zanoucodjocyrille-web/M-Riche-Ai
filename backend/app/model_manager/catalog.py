@@ -1,7 +1,7 @@
+"""Curated starter catalogue for the Model Manager."""
+
 from app.model_manager.schemas import ModelCatalogEntry
 
-
-# Starter catalogue only: no checkpoint is claimed to be installed or license-cleared.
 CATALOG = (
     ModelCatalogEntry(
         model_id="Qwen/Qwen3-0.6B",
