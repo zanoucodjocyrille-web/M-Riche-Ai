@@ -9,8 +9,10 @@ class ModelManagerApi {
   final String _baseUrl;
   final http.Client _client;
 
+  Uri _uri(String path) => Uri.parse('$_baseUrl/api/v1/model-manager/$path');
+
   Future<List<Map<String, dynamic>>> getModels({String? family}) async {
-    final uri = Uri.parse('$_baseUrl/api/v1/model-manager/models').replace(
+    final uri = _uri('models').replace(
       queryParameters: family == null || family.isEmpty ? null : {'family': family},
     );
     final response = await _client.get(uri).timeout(const Duration(seconds: 20));
@@ -19,21 +21,33 @@ class ModelManagerApi {
   }
 
   Future<List<Map<String, dynamic>>> getProfiles() async {
-    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/model-manager/profiles')).timeout(const Duration(seconds: 20));
+    final response = await _client.get(_uri('profiles')).timeout(const Duration(seconds: 20));
     _check(response);
     return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> getProviders() async {
-    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/model-manager/providers')).timeout(const Duration(seconds: 20));
+    final response = await _client.get(_uri('providers')).timeout(const Duration(seconds: 20));
     _check(response);
     return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> getInstallations() async {
-    final response = await _client.get(Uri.parse('$_baseUrl/api/v1/model-manager/installations')).timeout(const Duration(seconds: 20));
+    final response = await _client.get(_uri('installations')).timeout(const Duration(seconds: 20));
     _check(response);
     return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> getRegistry() async {
+    final response = await _client.get(_uri('registry')).timeout(const Duration(seconds: 20));
+    _check(response);
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getMonitoring() async {
+    final response = await _client.get(_uri('monitoring')).timeout(const Duration(seconds: 20));
+    _check(response);
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   Future<void> startInstallation({
@@ -42,9 +56,34 @@ class ModelManagerApi {
     required String revision,
   }) async {
     final response = await _client.post(
-      Uri.parse('$_baseUrl/api/v1/model-manager/installations'),
+      _uri('installations'),
       headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
       body: jsonEncode({'model_id': modelId, 'revision': revision}),
+    ).timeout(const Duration(seconds: 30));
+    _check(response);
+  }
+
+  Future<Map<String, dynamic>> testInstallation({
+    required String token,
+    required String installationId,
+    required String prompt,
+  }) async {
+    final response = await _client.post(
+      _uri('installations/$installationId/test'),
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+      body: jsonEncode({'prompt': prompt, 'max_new_tokens': 48}),
+    ).timeout(const Duration(minutes: 6));
+    _check(response);
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  Future<void> activateInstallation({
+    required String token,
+    required String installationId,
+  }) async {
+    final response = await _client.post(
+      _uri('installations/$installationId/activate'),
+      headers: {'Authorization': 'Bearer $token'},
     ).timeout(const Duration(seconds: 30));
     _check(response);
   }
@@ -57,7 +96,7 @@ class ModelManagerApi {
     required String revision,
   }) async {
     final response = await _client.post(
-      Uri.parse('$_baseUrl/api/v1/model-manager/profiles'),
+      _uri('profiles'),
       headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
       body: jsonEncode({
         'name': name,
