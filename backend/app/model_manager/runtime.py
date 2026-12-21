@@ -5,35 +5,39 @@ import platform
 import shutil
 import sqlite3
 import subprocess
-import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.settings import settings
 
 
+@contextmanager
 def _db():
     path = Path(settings.model_manager_db_path)
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(path), timeout=30)
-    db.execute(
-        """CREATE TABLE IF NOT EXISTS model_runtime_checks (
-            installation_id TEXT PRIMARY KEY,
-            status TEXT NOT NULL,
-            output TEXT,
-            error TEXT,
-            checked_at TEXT NOT NULL
-        )"""
-    )
-    db.execute(
-        """CREATE TABLE IF NOT EXISTS model_runtime_active (
-            singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
-            installation_id TEXT NOT NULL,
-            activated_at TEXT NOT NULL
-        )"""
-    )
-    return db
+    try:
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS model_runtime_checks (
+                installation_id TEXT PRIMARY KEY, status TEXT NOT NULL,
+                output TEXT, error TEXT, checked_at TEXT NOT NULL
+            )"""
+        )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS model_runtime_active (
+                singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+                installation_id TEXT NOT NULL, activated_at TEXT NOT NULL
+            )"""
+        )
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def _memory():
@@ -176,6 +180,11 @@ def activate(installation_id):
     test = get_test(installation_id)
     if not test or test["status"] != "passed":
         raise ValueError("Activation refusée : le test de génération doit réussir.")
+    from app.model_manager.installer import get_installation
+
+    record = get_installation(installation_id)
+    if not record or record.get("status") != "installed":
+        raise ValueError("Activation refusée : installation indisponible.")
     with _db() as db:
         db.execute(
             """INSERT INTO model_runtime_active(singleton, installation_id, activated_at)
