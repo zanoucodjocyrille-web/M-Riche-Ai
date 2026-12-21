@@ -9,7 +9,6 @@ from app.model_manager.repository import ModelProfileRepository
 from app.model_manager.schemas import ModelProfile, ModelProfileCreate, ModelProfileUpdate
 from app.settings import settings
 
-
 router = APIRouter(prefix="/api/v1/model-manager", tags=["model-manager"])
 
 
